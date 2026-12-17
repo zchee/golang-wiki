@@ -445,6 +445,7 @@ or file a [PR updating the file in Github](https://github.com/golang/wiki/blob/m
 - [Applied Go](https://appliedgo.com) - [blog](https://appliedgo.net)
 - [Bürkert](https://www.burkert.com/en/)
 - [Cloudogu](https://www.cloudogu.com) - [github](https://github.com/cloudogu)
+- [cloudsquid](https://cloudsquid.io) - [github](https://github.com/cloudsquid)
 - [Doozer](https://www.doozer.de) - [github](https://github.com/doozer-de)
 - [Centrifuge](https://centrifuge.one) - [github](https://github.com/centrifuge)
 - [Delivery Hero](https://www.deliveryhero.com/)
