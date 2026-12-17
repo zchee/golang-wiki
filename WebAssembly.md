@@ -7,6 +7,8 @@ title: WebAssembly
 Go 1.11 added an experimental port to WebAssembly. Go 1.12 has
 improved some parts of it, with further improvements expected in Go
 1.13. Go 1.21 added a new port targeting the WASI syscall API.
+Go 1.28 added experimental support for WebAssembly
+[stack switching](#stackswitch).
 
 WebAssembly is described on its [home page](https://webassembly.org) as:
 
@@ -307,6 +309,58 @@ $ GOOS=wasip1 GOARCH=wasm go build -o main.wasm
 ```
 
 The official blog has a helpful introduction to using the WASI port: [https://go.dev/blog/wasi](/blog/wasi).
+
+## Stack switching (GOWASM=stackswitch) {#stackswitch}
+
+Go 1.28 added an experimental `GOWASM=stackswitch` setting for `GOARCH=wasm`,
+on both `GOOS=js` and `GOOS=wasip1`.
+It has no effect on `GOARCH=wasm32`, which ignores `GOWASM`.
+With it, each goroutine runs on its own WebAssembly
+[stack switching](https://github.com/WebAssembly/stack-switching) continuation.
+Switching goroutines suspends one and resumes another instead of unwinding and
+rewinding the stack.
+Because functions are no longer re-entered partway through, the compiler can
+now emit structured control flow.
+
+```sh
+$ GOOS=wasip1 GOARCH=wasm GOWASM=stackswitch go build -o main.wasm
+$ GOOS=js GOARCH=wasm GOWASM=stackswitch go build -o main.wasm
+```
+
+The resulting module needs an engine that supports stack switching,
+exception handling (the standard `try_table` form), and typed function
+references.
+An engine without them rejects the module, so code that must run everywhere
+needs a second, default build.
+
+### Engines
+
+As of December 2026, no engine enables stack switching by default:
+
+| Engine   | GOOS   | Oldest tested version | Platforms                        | Flags                                                                  |
+| -------- | ------ | --------------------- | -------------------------------- | ---------------------------------------------------------------------- |
+| Wasmtime | wasip1 | 48                    | Linux and macOS, x86-64 only     | `-W stack-switching=y`                                                 |
+| Node.js  | js     | 26                    | tested on Linux x86-64 and arm64 | `--experimental-wasm-wasmfx` (26), `--wasm-wasmfx` (27+, alpha tested) |
+
+Bun, WAMR, WasmEdge, Wasmer, and wazero do not support stack switching.
+
+With `$(go env GOROOT)/lib/wasm` in `PATH`, `go run` and `go test` pass the
+required flags when `GOWASM=stackswitch` is set in the environment;
+setting it only with `go env -w` is not enough.
+For Node.js they pass only the Node.js 26 flag.
+
+### Browsers
+
+As of December 2026:
+
+| Browser      | Version                    | How to enable                                                                                                                   |
+| ------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Chrome, Edge | 146–150                    | `--js-flags=--experimental-wasm-wasmfx`                                                                                         |
+| Chrome, Edge | 151 and later              | `--js-flags=--wasm-wasmfx`                                                                                                      |
+| Firefox      | 151 and later (unverified) | In `about:config`, set `javascript.options.wasm_stack_switching` to `true` and `javascript.options.wasm_baselinejit` to `false` |
+| Safari       | not supported              | —                                                                                                                               |
+
+The same `wasm_exec.js` works with or without `GOWASM=stackswitch`.
 
 ## Go WebAssembly talks
 
